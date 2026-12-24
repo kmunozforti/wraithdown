@@ -4,15 +4,12 @@
 
 ## Quick Start
 
-### Quick Install (Recommended)
-1. Download `WraithDown-Setup.bat` from the [Releases page](https://github.com/kmunozforti/wraithdown/releases) and run it
-2. App launches automatically from Desktop or Start Menu shortcut
-3. Write markdown with math, diagrams, and syntax highlighting!
+### Simple Install (Recommended)
+1. Download `WraithDown.exe` from the [Releases page](https://github.com/kmunozforti/wraithdown/releases) - double-click to run! No other files needed  
+2. App extracts bundled resources on first launch and works fully offline
 
-### Manual Installation
-1. Download `WraithDown.exe` (~2.3 GB portable executable)
-2. Place in any folder and launch — app extracts bundled resources on first run
-3. Create your own shortcuts as needed
+### With Shortcuts (Optional)
+Run the included `WraithDown-Setup.bat` script after downloading WraithDown.exe — automatically creates Desktop & Start Menu shortcuts for you
 
 ### From Source
 ```bash
