@@ -1,7 +1,7 @@
 // WraithDown Update Checker
 
 (function() {
-  const GITHUB_REPO = 'kmmunozforti/wraithdown'; // TODO: Update this after creating the actual GitHub repository
+  const GITHUB_REPO = 'kmunozforti/wraithdown';
   
   window.wraithdownCheckForUpdates = async function(currentVersion) {
     try {
