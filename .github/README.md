@@ -2,17 +2,13 @@
 
 **Fully offline, no internet required!** Built-in Qwen3-4B-Instruct model for story drafting and creative assistance.
 
-## Installation Options:
+## Installation:
 
-### Option A - Simple Download (.exe only)  
+### Simple Download (.exe only)  
 1. Download `WraithDown.exe` from [Releases](https://github.com/kmunozforti/wraithdown/releases/tag/v1.0.4) and double-click to run! 
-2. App extracts bundled resources on first launch — no other files needed
+2. App extracts bundled resources on first launch — automatically creates Desktop & Start Menu shortcuts for you
 
-### Option B - With Shortcuts (.exe + .bat installer)
-1. Download both `WraithDown.exe` AND `WraithDown-Setup.bat` from [Releases](https://github.com/kmunozforti/wraithdown/releases/tag/v1.0.4)
-2. Run Setup.bat — automatically creates Desktop & Start Menu shortcuts pointing to portable exe
-
-The .bat is optional convenience for users who want automatic shortcut creation!
+**That's it!** No other files needed, no Setup.bat required.
 
 ### From Source
 ```bash
