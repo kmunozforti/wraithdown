@@ -5,7 +5,7 @@
 ## Quick Start
 
 ### Download & Run (Recommended)
-1. Download `WraithDown.exe` from the [Releases page](https://github.com/kmmunozforti/wraithdown/releases)
+1. Download `WraithDown.exe` from the [Releases page](https://github.com/kmunozforti/wraithdown/releases)
 2. Double-click to launch — app extracts bundled resources on first run
 3. Write markdown with math, diagrams, and syntax highlighting!
 
@@ -98,7 +98,7 @@ MIT License - see [LICENSE](LICENSE) file for details.
 
 ## Support
 
-For issues, questions, or feature requests, please visit the [GitHub repository](https://github.com/kmmunozforti/wraithdown).
+For issues, questions, or feature requests, please visit the [GitHub repository](https://github.com/kmunozforti/wraithdown).
 
 ---
 
