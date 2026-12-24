@@ -1,0 +1,2524 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WraithDown — Markdown Studio with Ghostwriter</title>
+
+  <!-- All renderers bundled locally (offline-first), CDN fallback, inline renderer as last resort -->
+  <script id="marked-local" src="./vendor/marked.min.js"></script>
+  <script>window.marked || document.write('<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"><\/script>');</script>
+  <link rel="stylesheet" href="./vendor/katex/katex.min.css" />
+  <script src="./vendor/katex/katex.min.js"></script>
+  <script>window.katex || document.write('<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"><\/script>');</script>
+  <script src="./vendor/katex/auto-render.min.js"></script>
+  <script>(window.renderMathInElement) || document.write('<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"><\/script>');</script>
+  <script src="./vendor/mermaid.min.js"></script>
+  <script>window.mermaid || document.write('<script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.3/dist/mermaid.min.js"><\/script>');</script>
+  <script src="./vendor/hljs.min.js"></script>
+  <script>window.hljs || document.write('<script src="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.9.0/highlight.min.js"><\/script>');</script>
+
+  <!-- Typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    :root, [data-theme="dark"] {
+      --bg-base: #0f1115;
+      --bg-surface: #16181f;
+      --bg-panel: #1c1f28;
+      --bg-subtle: #242834;
+      --bg-hover: #2c3242;
+      --bg-chat-user: #1e354a;
+      --bg-chat-ai: #1a1e27;
+
+      --text-main: #e8ecf2;
+      --text-muted: #9198a9;
+      --text-dim: #606778;
+
+      --accent: #38bdf8;
+      --accent-glow: rgba(56, 189, 248, 0.16);
+      --accent-green: #34d399;
+      --accent-purple: #c084fc;
+      --accent-amber: #fbbf24;
+      --accent-rose: #f43f5e;
+
+      --border-subtle: rgba(255, 255, 255, 0.08);
+      --border-focus: rgba(56, 189, 248, 0.35);
+
+      --font-mono: 'JetBrains Mono', Consolas, Menlo, monospace;
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    [data-theme="light"] {
+      --bg-base: #f5f6fa;
+      --bg-surface: #ffffff;
+      --bg-panel: #eef1f6;
+      --bg-subtle: #e2e6f0;
+      --bg-hover: #d5dae6;
+      --bg-chat-user: #e0f2fe;
+      --bg-chat-ai: #f0f3f8;
+
+      --text-main: #181d28;
+      --text-muted: #565e72;
+      --text-dim: #9aa2b5;
+
+      --accent: #0284c7;
+      --accent-glow: rgba(2, 132, 199, 0.14);
+      --accent-green: #059669;
+      --accent-purple: #9333ea;
+      --accent-amber: #d97706;
+      --accent-rose: #e11d48;
+
+      --border-subtle: rgba(0, 0, 0, 0.09);
+      --border-focus: rgba(2, 132, 199, 0.35);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; overflow: hidden; background: var(--bg-base); color: var(--text-main); font-family: var(--font-sans); }
+
+    /* App Shell Layout */
+    #app-container {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      width: 100vw;
+    }
+
+    /* Top Bar */
+    #top-bar {
+      height: 48px;
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 14px;
+      user-select: none;
+      z-index: 20;
+    }
+
+    .brand-section {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .view-switcher {
+      display: flex;
+      background: var(--bg-subtle);
+      border-radius: 6px;
+      padding: 3px;
+      gap: 2px;
+    }
+    .view-btn {
+      appearance: none;
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 0.76rem;
+      font-weight: 600;
+      padding: 4px 11px;
+      border-radius: 4px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.15s ease;
+    }
+    .view-btn:hover { color: var(--text-main); }
+    .view-btn.active {
+      background: var(--bg-surface);
+      color: var(--accent);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.18);
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn {
+      appearance: none;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-main);
+      font-size: 0.75rem;
+      font-weight: 500;
+      padding: 5px 10px;
+      border-radius: 5px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+    .btn:hover {
+      background: var(--bg-hover);
+      border-color: var(--border-focus);
+    }
+    .btn.active {
+      background: var(--accent-glow);
+      color: var(--accent);
+      border-color: var(--accent);
+    }
+    .btn-primary {
+      background: var(--accent);
+      color: #ffffff;
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+    .btn-primary:hover { opacity: 0.92; }
+
+    /* Dropdown Menus */
+    .dropdown {
+      position: relative;
+      display: inline-block;
+    }
+    .dropdown-menu {
+      display: none;
+      position: absolute;
+      top: calc(100% + 5px);
+      right: 0;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 6px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.35);
+      min-width: 170px;
+      z-index: 100;
+      padding: 4px;
+    }
+    .dropdown-menu.show { display: block; }
+    .dropdown-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 10px;
+      font-size: 0.76rem;
+      color: var(--text-main);
+      border-radius: 4px;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    .dropdown-item:hover {
+      background: var(--bg-hover);
+      color: var(--accent);
+    }
+    .dropdown-divider {
+      height: 1px;
+      background: var(--border-subtle);
+      margin: 4px 0;
+    }
+
+    /* Main Multi-Pane Body */
+    #main-body {
+      display: flex;
+      flex: 1;
+      height: calc(100vh - 48px - 26px);
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Editor Pane (Markdown Source) */
+    .pane {
+      height: 100%;
+      overflow-y: auto;
+      position: relative;
+      transition: width 0.1s ease;
+    }
+    #editor-pane {
+      width: 50%;
+      background: var(--bg-base);
+      border-right: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+    }
+    #editor-textarea {
+      flex: 1;
+      width: 100%;
+      height: 100%;
+      padding: 20px 26px;
+      background: transparent;
+      border: none;
+      outline: none;
+      resize: none;
+      font-family: var(--font-mono);
+      font-size: 0.98rem;
+      line-height: 1.75;
+      color: var(--text-main);
+      tab-size: 2;
+    }
+    #editor-textarea::selection {
+      background: var(--accent-glow);
+    }
+
+    /* Preview Pane (Live Rendered HTML) */
+    #preview-pane {
+      width: 50%;
+      background: var(--bg-surface);
+      padding: 28px 36px;
+      overflow-y: auto;
+      border-right: 1px solid var(--border-subtle);
+    }
+    #preview-content {
+      max-width: 760px;
+      margin: 0 auto;
+      font-size: 1.02rem;
+      line-height: 1.8;
+      color: var(--text-main);
+    }
+    #preview-content h1, #preview-content h2, #preview-content h3 {
+      margin: 1.5em 0 0.6em;
+      font-weight: 700;
+      line-height: 1.3;
+    }
+    #preview-content h1 { font-size: 1.75rem; border-bottom: 1px solid var(--border-subtle); padding-bottom: 0.35rem; }
+    #preview-content h2 { font-size: 1.4rem; }
+    #preview-content h3 { font-size: 1.18rem; }
+    #preview-content p { margin-bottom: 1.2em; }
+    #preview-content ul, #preview-content ol { margin: 0 0 1.2em 1.5rem; }
+    #preview-content li { margin-bottom: 0.3em; }
+    #preview-content blockquote {
+      border-left: 3px solid var(--accent);
+      padding: 0.4rem 1rem;
+      margin: 0 0 1.2em 0;
+      background: var(--bg-subtle);
+      border-radius: 0 5px 5px 0;
+      color: var(--text-muted);
+    }
+    #preview-content code {
+      font-family: var(--font-mono);
+      background: var(--bg-subtle);
+      padding: 0.15rem 0.4rem;
+      border-radius: 4px;
+      font-size: 0.9em;
+    }
+    #preview-content pre {
+      background: var(--bg-subtle);
+      padding: 1rem;
+      border-radius: 6px;
+      overflow-x: auto;
+      margin-bottom: 1.2em;
+      border: 1px solid var(--border-subtle);
+    }
+    #preview-content pre code { background: none; padding: 0; }
+    #preview-content table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 1.2em;
+    }
+    #preview-content th, #preview-content td {
+      border: 1px solid var(--border-subtle);
+      padding: 7px 12px;
+      text-align: left;
+    }
+    #preview-content th { background: var(--bg-subtle); font-weight: 600; }
+    #preview-content img {
+      max-width: 100%;
+      height: auto;
+      border-radius: 6px;
+      margin: 1em 0;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.15);
+    }
+    #preview-content video {
+      max-width: 100%;
+      border-radius: 6px;
+      margin: 1em 0;
+      background: #000;
+    }
+
+    /* Ghostwriter AI Sidebar */
+    #chat-sidebar {
+      width: 380px;
+      flex: none;
+      min-width: 160px;
+      max-width: none;
+      background: var(--bg-surface);
+      display: flex;
+      flex-direction: column;
+      border-left: 1px solid var(--border-subtle);
+      position: relative;
+      transition: width 0.15s ease, margin 0.15s ease;
+    }
+    #chat-sidebar.collapsed {
+      width: 0 !important;
+      min-width: 0 !important;
+      margin-right: 0 !important;
+      border-left: none;
+      overflow: hidden;
+    }
+
+    .chat-header {
+      padding: 10px 14px;
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .chat-title {
+      font-size: 0.82rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      color: var(--text-main);
+    }
+    .chat-status-pill {
+      font-size: 0.65rem;
+      color: var(--text-muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    @keyframes ghostPulse {
+      0%, 100% { opacity: 1; transform: scale(1); box-shadow: 0 0 6px rgba(240, 180, 41, 0.7); }
+      50% { opacity: 0.35; transform: scale(0.75); box-shadow: none; }
+    }
+
+    /* Ghostwriter sidebar border glow while working */
+    #chat-sidebar.working { animation: ghostBorderGlow 1.6s ease-in-out infinite; }
+    @keyframes ghostBorderGlow {
+      0%, 100% { box-shadow: inset 3px 0 8px -4px rgba(240, 180, 41, 0.55); }
+      50% { box-shadow: inset 6px 0 18px -4px rgba(240, 180, 41, 0.9); }
+    }
+
+    /* Typing dots shown in the input area while a response streams */
+    .ghost-typing {
+      display: none;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 2px;
+    }
+    .ghost-typing.visible { display: inline-flex; }
+    .ghost-typing span {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: var(--accent);
+      animation: ghostDotBounce 1.2s ease-in-out infinite;
+    }
+    .ghost-typing span:nth-child(2) { animation-delay: 0.18s; }
+    .ghost-typing span:nth-child(3) { animation-delay: 0.36s; }
+    @keyframes ghostDotBounce {
+      0%, 60%, 100% { transform: translateY(0); opacity: 0.45; }
+      30% { transform: translateY(-5px); opacity: 1; }
+    }
+
+    /* Ghostwriter Quick Action Chips */
+    .chat-quick-actions {
+      padding: 8px 12px;
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      white-space: nowrap;
+    }
+    .chip-btn {
+      appearance: none;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-muted);
+      border-radius: 12px;
+      font-size: 0.7rem;
+      font-weight: 500;
+      padding: 3px 9px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: all 0.12s;
+    }
+    .chip-btn:hover {
+      background: var(--accent-glow);
+      color: var(--accent);
+      border-color: var(--accent);
+    }
+
+    /* Message History Container */
+    #chat-messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .chat-msg {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      max-width: 95%;
+      font-size: 0.85rem;
+      line-height: 1.55;
+      animation: fadeInMsg 0.15s ease-out;
+    }
+    @keyframes fadeInMsg {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .chat-msg.user {
+      align-self: flex-end;
+      background: var(--bg-chat-user);
+      color: var(--text-main);
+      padding: 8px 12px;
+      border-radius: 8px 8px 2px 8px;
+      border: 1px solid var(--border-focus);
+    }
+    .chat-msg.assistant {
+      align-self: flex-start;
+      background: var(--bg-chat-ai);
+      padding: 10px 12px;
+      border-radius: 8px 8px 8px 2px;
+      border: 1px solid var(--border-subtle);
+      width: 100%;
+    }
+    .msg-author {
+      font-size: 0.68rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      font-family: var(--font-mono);
+      margin-bottom: 2px;
+    }
+    .msg-body {
+      white-space: pre-wrap;
+      word-wrap: break-word;
+    }
+    .msg-actions {
+      margin-top: 8px;
+      display: flex;
+      gap: 6px;
+      justify-content: flex-end;
+    }
+
+    /* Ghostwriter Chat Input Bar */
+    .chat-input-wrapper {
+      padding: 10px 12px;
+      background: var(--bg-panel);
+      border-top: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .chat-context-badge {
+      font-size: 0.68rem;
+      color: var(--text-dim);
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .chat-input-row {
+      display: flex;
+      gap: 6px;
+      align-items: flex-end;
+    }
+    #chat-textarea {
+      flex: 1;
+      background: var(--bg-base);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-main);
+      border-radius: 6px;
+      padding: 7px 10px;
+      font-family: var(--font-sans);
+      font-size: 0.82rem;
+      line-height: 1.4;
+      resize: none;
+      height: 48px;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    #chat-textarea:focus { border-color: var(--accent); }
+    #btn-send-chat {
+      height: 48px;
+      padding: 0 14px;
+    }
+
+    /* Right-Click Context Menu */
+    #custom-context-menu {
+      display: none;
+      position: fixed;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 6px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+      min-width: 190px;
+      z-index: 1000;
+      padding: 4px;
+      user-select: none;
+    }
+    .context-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 10px;
+      font-size: 0.78rem;
+      color: var(--text-main);
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    .context-item:hover {
+      background: var(--bg-hover);
+      color: var(--accent);
+    }
+    .context-divider {
+      height: 1px;
+      background: var(--border-subtle);
+      margin: 4px 0;
+    }
+
+    /* Modal Dialog for Settings & Insert */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.65);
+      backdrop-filter: blur(4px);
+      z-index: 2000;
+      align-items: center;
+      justify-content: center;
+    }
+    .modal-backdrop.show { display: flex; }
+    .modal-dialog {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      width: 480px;
+      max-width: 90vw;
+      box-shadow: 0 16px 40px rgba(0,0,0,0.5);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      animation: modalFadeIn 0.15s ease-out;
+    }
+    @keyframes modalFadeIn {
+      from { opacity: 0; transform: scale(0.96); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    .modal-header {
+      padding: 14px 18px;
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-weight: 700;
+      font-size: 0.95rem;
+    }
+    .modal-body {
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      max-height: 70vh;
+      overflow-y: auto;
+    }
+    .modal-footer {
+      padding: 12px 18px;
+      background: var(--bg-panel);
+      border-top: 1px solid var(--border-subtle);
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .form-group label {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      font-family: var(--font-mono);
+    }
+    .form-input, .form-select {
+      background: var(--bg-base);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-main);
+      padding: 7px 10px;
+      border-radius: 5px;
+      font-family: var(--font-sans);
+      font-size: 0.85rem;
+      outline: none;
+    }
+    .form-input:focus, .form-select:focus {
+      border-color: var(--accent);
+    }
+
+    /* Bottom Status Bar */
+    #status-bar {
+      height: 26px;
+      background: var(--bg-surface);
+      border-top: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 14px;
+      font-size: 0.7rem;
+      color: var(--text-dim);
+      font-family: var(--font-mono);
+      user-select: none;
+    }
+    .status-left, .status-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    /* Syntax highlighting (highlight.js) tuned to app theme */
+    .hljs-keyword, .hljs-selector-tag, .hljs-literal, .hljs-section { color: var(--accent-purple); }
+    .hljs-string, .hljs-regexp, .hljs-addition { color: var(--accent-green); }
+    .hljs-title, .hljs-title.function_, .hljs-name, .hljs-quote { color: var(--accent); }
+    .hljs-number, .hljs-built_in, .hljs-type, .hljs-attr { color: var(--accent-amber); }
+    .hljs-comment, .hljs-meta { color: var(--text-dim); font-style: italic; }
+    .hljs-variable, .hljs-template-variable, .hljs-symbol { color: var(--accent-rose); }
+
+    /* Mermaid diagram blocks */
+    .mermaid-diagram { display: flex; justify-content: center; padding: 12px 0; background: transparent !important; border: none !important; }
+    .mermaid-diagram svg { max-width: 100%; height: auto; }
+
+    /* Presentation mode */
+    body.presentation #top-bar,
+    body.presentation #editor-pane,
+    body.presentation #chat-sidebar,
+    body.presentation #status-bar { display: none !important; }
+    body.presentation #main-body { display: block; }
+
+    body.presentation .v-splitter { display: none !important; }
+    body.presentation #preview-pane { width: 100% !important; display: block; padding-top: 34px; }
+    #presentation-exit {
+      position: fixed; top: 8px; right: 12px; z-index: 5000;
+      opacity: 0.15; transition: opacity 0.2s ease;
+    }
+    #presentation-exit:hover { opacity: 1; }
+
+    /* Outline dropdown list */
+    .outline-item { display: block; padding: 6px 12px; font-size: 0.78rem; color: var(--text-muted); cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-radius: 4px; }
+    .outline-item:hover { background: var(--bg-hover); color: var(--accent); }
+    .outline-l1 { padding-left: 12px; font-weight: 700; }
+    .outline-l2 { padding-left: 26px; }
+    .outline-l3 { padding-left: 40px; }
+    .outline-l4, .outline-l5, .outline-l6 { padding-left: 54px; font-size: 0.72rem; }
+
+    /* Library sidebar */
+    /* Vertical drag splitters between panes */
+    .v-splitter {
+      width: 5px; flex: none; cursor: col-resize; background: transparent; z-index: 5;
+      transition: background 0.12s ease;
+    }
+    .v-splitter:hover, .v-splitter.dragging { background: var(--accent-glow); }
+
+    #library-panel {
+      width: 230px; min-width: 90px; flex: none; background: var(--bg-surface); border-right: 1px solid var(--border-subtle);
+      display: flex; flex-direction: column; padding: 10px; gap: 8px; transition: margin-left 0.2s ease;
+    }
+    #library-panel.collapsed { display: none; }
+    .lib-header { display: flex; align-items: center; justify-content: space-between; }
+    .lib-title { font-family: var(--font-mono); font-size: 0.8rem; font-weight: 700; color: var(--accent); }
+    #library-list { overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 4px; }
+    .lib-item { text-align: left; background: transparent; border: none; color: var(--text-main); font-size: 0.78rem; padding: 7px 9px; border-radius: 5px; cursor: pointer; display: flex; flex-direction: column; gap: 3px; }
+    .lib-item:hover { background: var(--bg-hover); color: var(--accent); }
+    .lib-item.active { background: var(--accent-glow); color: var(--accent); }
+    .lib-name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .lib-meta { display: flex; gap: 5px; flex-wrap: wrap; font-size: 0.62rem; color: var(--text-dim); align-items: center; }
+    .mini-tag { background: var(--bg-subtle); border: 1px solid var(--border-subtle); padding: 0 5px; border-radius: 8px; font-family: var(--font-mono); cursor: pointer; color: var(--text-muted); }
+    .mini-tag:hover, .mini-tag.matched { background: var(--accent-glow); color: var(--accent); border-color: var(--accent); }
+    .lib-empty { font-size: 0.72rem; color: var(--text-dim); padding: 10px 6px; text-align: center; line-height: 1.5; }
+
+    /* Tag bar above editor */
+    #tag-bar { display: flex; align-items: center; gap: 6px; padding: 5px 14px; background: var(--bg-panel); border-bottom: 1px solid var(--border-subtle); flex-wrap: wrap; }
+    .chip-btn.tag-add { font-size: 0.68rem; padding: 2px 9px; }
+
+    /* Guide modal */
+    .guide-content { line-height: 1.7; font-size: 0.86rem; }
+    .guide-content h3 { margin-top: 18px; color: var(--accent); font-family: var(--font-mono); }
+    .guide-content table { width: 100%; border-collapse: collapse; margin: 10px 0; }
+    .guide-content th, .guide-content td { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--border-subtle); vertical-align: top; }
+    .guide-content th { color: var(--text-muted); font-size: 0.72rem; text-transform: uppercase; font-family: var(--font-mono); }
+    .guide-content code, kbd { background: var(--bg-subtle); border: 1px solid var(--border-subtle); padding: 1px 6px; border-radius: 4px; font-family: var(--font-mono); font-size: 0.8rem; white-space: nowrap; }
+    .guide-content kbd { box-shadow: inset 0 -2px 0 rgba(0,0,0,0.25); }
+    .guide-example { background: var(--bg-base); border: 1px solid var(--border-subtle); border-radius: 6px; padding: 10px 14px; margin: 8px 0; font-family: var(--font-mono); font-size: 0.78rem; white-space: pre-wrap; color: var(--text-muted); }
+    .guide-example b { color: var(--accent-green); font-weight: 600; }
+  </style>
+</head>
+<body>
+  <div id="app-container">
+    <!-- Top Navigation Bar -->
+    <header id="top-bar">
+      <div class="brand-section">
+
+        <!-- View Mode Switcher -->
+        <div class="view-switcher" role="tablist">
+          <button id="view-split" class="view-btn active" title="Side-by-side Editor & Live Preview">
+            ◫ Split View
+          </button>
+          <button id="view-editor" class="view-btn" title="Markdown Source Editor Only">
+            ✎ Markdown Only
+          </button>
+          <button id="view-preview" class="view-btn" title="Rendered HTML Output Only">
+            👁 Preview Only
+          </button>
+        </div>
+      </div>
+
+      <!-- Right Controls: Ghostwriter Toggle, Export Menu, Settings & Theme -->
+      <div class="top-actions">
+        <!-- Document Library toggle -->
+        <button id="btn-library-toggle" class="btn" title="Show document library (tagged .md files)">📚 Library</button>
+
+        <!-- Document Outline dropdown -->
+        <div class="dropdown" id="outline-dropdown">
+          <button id="btn-outline-toggle" class="btn" title="Document outline — jump by heading">🗂 Outline</button>
+          <div id="outline-menu" class="dropdown-menu"></div>
+        </div>
+
+        <!-- Find & Replace -->
+        <button id="btn-find" class="btn" title="Find &amp; replace (Ctrl+H)">🔍 Search</button>
+
+        <!-- Presentation mode -->
+        <button id="btn-presentation" class="btn" title="Presentation reading mode">▶ Present</button>
+
+        <!-- User guide & cheat sheet -->
+        <button id="btn-guide" class="btn" title="User Guide &amp; Markdown Cheat Sheet">📖 Guide</button>
+
+        <!-- Toggle Ghostwriter Sidebar -->
+        <div style="width: 1px; height: 16px; background: var(--border-subtle); margin: 0 2px;"></div>
+        <button id="btn-toggle-chat" class="btn active" title="Toggle AI Ghostwriter Assistant">
+          ✦ Ghostwriter
+        </button>
+
+        <!-- File Open -->
+        <button id="btn-open-file" class="btn" title="Open Markdown File (Ctrl+O)">Open</button>
+        <input type="file" id="file-input" accept=".md,.markdown,.txt" hidden />
+
+        <!-- Export Dropdown Menu (Markdown, Word .docx, PDF) -->
+        <div class="dropdown">
+          <button id="btn-export-dropdown" class="btn btn-primary" title="Export document">
+            Export ▾
+          </button>
+          <div id="export-menu" class="dropdown-menu">
+            <a class="dropdown-item" id="opt-export-md">📄 Markdown (.md)</a>
+            <a class="dropdown-item" id="opt-export-docx">📘 Word Document (.docx)</a>
+            <a class="dropdown-item" id="opt-export-pdf">📕 PDF Document (.pdf)</a>
+            <div class="dropdown-divider"></div>
+            <a class="dropdown-item" id="opt-export-html">🌐 Clean HTML (.html)</a>
+          </div>
+        </div>
+
+        <!-- Settings Submenu Button -->
+        <button id="btn-settings-open" class="btn" title="Markdown & Ghostwriter Settings">
+          ⚙ Settings
+        </button>
+
+        <!-- Theme Toggle -->
+        <button id="btn-theme-toggle" class="btn" title="Toggle Theme">☾</button>
+      </div>
+    </header>
+
+    <!-- Main Workspace with Library, Split Panes and AI Ghostwriter Sidebar -->
+    <main id="main-body">
+      <!-- Document Library Sidebar -->
+      <aside id="library-panel" class="collapsed">
+        <div class="lib-header">
+          <span class="lib-title">📚 Library</span>
+          <button id="btn-new-doc" class="btn" title="New untitled document" style="padding:2px 8px;">＋ New</button>
+        </div>
+        <input type="text" id="library-filter" class="form-input" placeholder="Filter by name or #tag..." />
+        <div id="library-list"></div>
+      </aside>
+
+      <div class="v-splitter" id="split-lib-editor"></div>
+
+      <!-- Editor Pane -->
+      <section id="editor-pane" class="pane">
+        <div id="tag-bar">
+          <span class="tag-chips" id="doc-tag-chips"></span>
+          <button id="btn-add-tag" class="chip-btn tag-add" title="Add a tag to this document"># + tag</button>
+        </div>
+        <textarea
+          id="editor-textarea"
+          spellcheck="true"
+        ></textarea>
+      </section>
+
+      <div class="v-splitter" id="split-editor-preview"></div>
+
+      <!-- Live Preview Pane -->
+      <section id="preview-pane" class="pane">
+        <article id="preview-content"></article>
+      </section>
+
+      <div class="v-splitter" id="split-preview-chat"></div>
+
+      <!-- Ghostwriter AI Chat Sidebar -->
+      <aside id="chat-sidebar">
+        <div class="chat-header">
+          <span class="chat-title">✦ Ghostwriter</span>
+          <span id="chat-model-indicator"></span>
+        </div>
+
+        <!-- Quick Action Chips (Aware of Document & Selection) -->
+        <div class="chat-quick-actions">
+          <button class="chip-btn" data-action="refine">✦ Refine prose</button>
+          <button class="chip-btn" data-action="continue">✎ Continue writing</button>
+          <button class="chip-btn" data-action="summarize">📋 Summarize</button>
+          <button class="chip-btn" data-action="outline">🗂 Generate outline</button>
+          <button class="chip-btn" data-action="fix">✓ Fix grammar</button>
+        </div>
+
+        <!-- Conversation History -->
+        <div id="chat-messages">
+          <div class="chat-msg assistant">
+            <span class="msg-author">Ghostwriter</span>
+            <div class="msg-body">Hello! I am your Ghostwriter AI assistant. I have full real-time awareness of your markdown document and your highlighted selections. Ask me to refine, expand, research, outline, or proofread your work.</div>
+          </div>
+        </div>
+
+        <!-- Chat Input Area -->
+        <div class="chat-input-wrapper">
+          <div class="chat-context-badge">
+            <span id="selection-status-badge">📄 Context: Whole Document</span>
+          </div>
+          <div class="chat-input-row">
+            <textarea
+              id="chat-textarea"
+              placeholder="Ask Ghostwriter... (Enter to send, Shift+Enter for newline)"
+            ></textarea>
+            <button id="btn-send-chat" class="btn btn-primary" title="Send (Enter)">Send</button>
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <!-- Bottom Status Bar -->
+    <footer id="status-bar">
+      <div class="status-left">
+        <span id="stat-words">0 words</span>
+        <span>·</span>
+        <span id="stat-chars">0 characters</span>
+        <span>·</span>
+        <span id="stat-saved">Saved locally</span>
+      </div>
+      <div class="status-right">
+        <span id="llm-provider-status">Local LLM Provider</span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Custom Right-Click Context Menu -->
+  <div id="custom-context-menu">
+    <div class="context-item" id="ctx-insert-image">🖼 Insert Image (File Finder)...</div>
+    <div class="context-item" id="ctx-insert-video">🎬 Insert Video (File Finder)...</div>
+    <div class="context-item" id="ctx-insert-link">🔗 Insert Link (URL / File)...</div>
+    <div class="context-divider"></div>
+    <div class="context-item" id="ctx-ghostwrite-refine">✦ Ask Ghostwriter to Refine</div>
+    <div class="context-item" id="ctx-ghostwrite-continue">✎ Ask Ghostwriter to Continue</div>
+  </div>
+
+  <!-- Hidden Native File Pickers for Images & Videos -->
+  <input type="file" id="media-image-picker" accept="image/*,.png,.jpg,.jpeg,.gif,.svg,.webp" hidden />
+  <input type="file" id="media-video-picker" accept="video/*,.mp4,.webm,.ogg,.mov" hidden />
+
+  <!-- Link Insertion Modal -->
+  <div id="link-modal" class="modal-backdrop">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <span>Insert Link</span>
+        <button class="btn" id="btn-close-link-modal" style="padding:2px 7px;">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label>Link Text</label>
+          <input type="text" id="link-text-input" class="form-input" placeholder="e.g. Research Program Abstract" />
+        </div>
+        <div class="form-group">
+          <label>Target URL or Local File Path</label>
+          <input type="text" id="link-url-input" class="form-input" placeholder="https://... or C:/path/to/file.pdf" />
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn" id="btn-cancel-link">Cancel</button>
+        <button class="btn btn-primary" id="btn-confirm-link">Insert Link</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Submenu Modal Dialog -->
+  <div id="settings-modal" class="modal-backdrop">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <span>⚙ Markdown & Ghostwriter Settings</span>
+        <button class="btn" id="btn-close-settings" style="padding:2px 7px;">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label>Ghostwriter AI Model</label>
+          <select id="settings-model-dropdown" class="form-select">
+            <option value="__local__">Ghostwriter (Bundled, Offline)</option>
+            <option value="off">Off (no AI)</option>
+            <option value="custom">Enter custom model name...</option>
+          </select>
+        </div>
+        <div class="form-group" id="custom-model-group" style="display:none;">
+          <label>Custom Model Tag</label>
+          <input type="text" id="settings-custom-model" class="form-input" placeholder="e.g. qwen3:4b" value="" />
+        </div>
+        <div class="form-group">
+          <label>LLM Server Endpoint (leave blank for bundled Ghostwriter)</label>
+          <input type="text" id="settings-endpoint" class="form-input" value="" placeholder="(blank = use embedded offline model)" />
+        </div>
+        <div class="dropdown-divider"></div>
+        <div class="form-group">
+          <label>Markdown Editor Typography</label>
+          <select id="settings-font-family" class="form-select">
+            <option value="'JetBrains Mono', Consolas, monospace">JetBrains Mono (Monospace)</option>
+            <option value="'Inter', -apple-system, sans-serif">Inter (Clean Sans)</option>
+            <option value="Georgia, serif">Georgia (Editorial Serif)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Editor Font Size</label>
+          <select id="settings-font-size" class="form-select">
+            <option value="14px">Small (14px)</option>
+            <option value="15.5px" selected>Default (15.5px)</option>
+            <option value="17px">Large (17px)</option>
+            <option value="19px">Extra Large (19px)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Line Spacing</label>
+          <select id="settings-line-height" class="form-select">
+            <option value="1.5">Compact (1.5)</option>
+            <option value="1.75" selected>Standard (1.75)</option>
+            <option value="2.0">Relaxed (2.0)</option>
+          </select>
+        </div>
+        <div class="dropdown-divider"></div>
+        <div class="form-group">
+          <label>Workspace Layout</label>
+          <select id="settings-pane-order" class="form-select">
+            <option value="library-editor-preview">Library | Editor | Preview</option>
+            <option value="editor-library-preview">Editor | Library | Preview</option>
+            <option value="preview-editor-library">Preview | Editor | Library</option>
+            <option value="editor-preview-library">Editor | Preview | Library</option>
+            <option value="library-preview-editor">Library | Preview | Editor</option>
+          </select>
+        </div>
+        <!-- Update Manager Section -->
+        <hr style="border:0; height:1px; background:#2a2a2e; margin:8px 0;">
+        <h3 style="margin-top:4px; font-size:15px; color:#b8bcc4;">🔄 App Updates</h3>
+        <p id="update-status" style="font-size:12.5px; color:#9a9aa2; margin:0 0 6px;">Checking for updates...</p>
+        <button class="btn btn-secondary" id="btn-check-updates" style="width:auto; padding:4px 12px; font-size:13px;" disabled>Check Now</button>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-primary" id="btn-save-settings">Save Settings</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Find & Replace Modal -->
+  <div id="find-modal" class="modal-backdrop">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <span>🔍 Find &amp; Replace</span>
+        <button class="btn" id="btn-close-find" style="padding:2px 7px;">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label>Find what</label>
+          <input type="text" id="find-input" class="form-input" placeholder="Text or pattern to find..." />
+        </div>
+        <div class="form-group">
+          <label>Replace with (leave empty for find only)</label>
+          <input type="text" id="replace-input" class="form-input" placeholder="Replacement text..." />
+        </div>
+        <div style="display:flex; gap:14px;">
+          <label style="display:flex;align-items:center;gap:5px;font-size:0.78rem;color:var(--text-muted);">
+            <input type="checkbox" id="find-case-sensitive" /> Case sensitive
+          </label>
+          <label style="display:flex;align-items:center;gap:5px;font-size:0.78rem;color:var(--text-muted);">
+            <input type="checkbox" id="find-whole-word" /> Whole word
+          </label>
+          <label style="display:flex;align-items:center;gap:5px;font-size:0.78rem;color:var(--text-muted);">
+            <input type="checkbox" id="find-regex" /> Regex
+          </label>
+        </div>
+        <span id="find-status" class="chat-status-pill" style="align-self:flex-start;">0 matches</span>
+      </div>
+      <div class="modal-footer">
+        <button class="btn" id="btn-find-prev">Previous</button>
+        <button class="btn" id="btn-find-next">Next</button>
+        <button class="btn btn-primary" id="btn-replace-one">Replace</button>
+        <button class="btn btn-primary" id="btn-replace-all">Replace All</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- User Guide & Cheat Sheet Modal -->
+  <div id="guide-modal" class="modal-backdrop">
+    <div class="modal-dialog" style="width:680px;">
+      <div class="modal-header">
+        <span>📖 WraithDown — User Guide</span>
+        <button class="btn" id="btn-close-guide" style="padding:2px 7px;">✕</button>
+      </div>
+      <div class="modal-body guide-content" id="guide-body">
+
+        <h3 style="margin-top:4px;">⌨ Keyboard shortcuts</h3>
+        <table>
+          <tr><th>Keys</th><th>Action</th></tr>
+          <tr><td><kbd>Ctrl</kbd>+<kbd>O</kbd></td><td>Open a Markdown file (.md, .markdown, .txt)</td></tr>
+          <tr><td><kbd>Ctrl</kbd>+<kbd>S</kbd></td><td>Save (auto-save also runs continuously as you type)</td></tr>
+          <tr><td><kbd>Ctrl</kbd>+<kbd>F</kbd> / <kbd>Ctrl</kbd>+<kbd>H</kbd></td><td>Find / Find &amp; Replace in the document</td></tr>
+          <tr><td><kbd>Ctrl</kbd>+<kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></td><td>Switch view: Split · Source only · Preview only</td></tr>
+          <tr><td><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>E</kbd></td><td>Export again — repeat the last export format instantly</td></tr>
+          <tr><td><kbd>F5</kbd></td><td>Presentation mode (full-screen reading, Esc to exit)</td></tr>
+          <tr><td><kbd>Esc</kbd></td><td>Close any dialog or leave presentation mode</td></tr>
+        </table>
+
+        <h3>📝 Markdown cheat sheet — core syntax (works everywhere)</h3>
+        <div class="guide-example"><b># H1</b>  …up to   <b>###### H6</b>      headings (space after the #)
+<b>**bold**</b> or __bold__     <b>*italic*</b> or _italic_     <b>***both***</b>
+<b>~~strikethrough~~</b>       <b>`inline code`</b>          <b>\* escape a symbol \*</b>
+
+<b>[link text](https://example.com)</b>      external link
+<b>&lt;https://auto.link&gt;</b>                   angle-bracket autolink
+<b>![alt text](image.png)</b>                embed image (add width via &lt;img&gt; tag)
+
+<b>- item</b> or * or +                    unordered list   <b>1. item</b> ordered list
+<b>&gt; quoted text</b>                        blockquote        <b>---</b> horizontal rule
+blank line = new paragraph · end a line with <b>\</b> for a line break</div>
+
+        <h3>📊 Tables, tasks &amp; checklists (GitHub Flavored Markdown)</h3>
+        <div class="guide-example">| Left | Center | Right |          - [ ] open task
+|:-----|:------:|------:|           - [x] completed task   ← lowercase x is safest
+| a    | b      | c     |
+
+- [x] nested tasks work too
+  - [ ] with consistent indentation</div>
+
+        <h3>💻 Code blocks &amp; syntax highlighting</h3>
+        <div class="guide-example">```python
+# language name after the ticks enables color highlighting:
+print("hello")   # python, js, ts, bash, json, sql, html, css…
+```
+
+Use double backticks when content contains a backtick:  `` ` ``</div>
+
+        <h3>🧮 Math (LaTeX / KaTeX)</h3>
+        <div class="guide-example">Inline:   $a^2 + b^2 = c^2$       Block:
+$$ \frac{1}{2\pi}\int_{-\infty}^{\infty} e^{-x^2} dx = 1 $$
+
+Patterns:  $\frac{a}{b}$ fraction · $\sqrt{x}$ root · $x^{2}$ power · $x_i$ subscripts
+Greek: $\alpha \beta \gamma \pi \theta$ · Matrix: $\begin{pmatrix} a & b \\ c & d \end{pmatrix}$</div>
+
+        <h3>📈 Mermaid diagrams (flowchart)</h3>
+        <div class="guide-example">```mermaid
+flowchart TD
+    A[Start] --> B{Is it working?}
+    B -->|Yes| C[Ship it]
+    B -->|No| D[Debug]
+    D --> B
+```
+
+Also supported: sequenceDiagram, stateDiagram-v2, classDiagram, erDiagram, gantt, pie, mindmap</div>
+
+        <h3>🎨 Extensions &amp; extras (support varies by renderer)</h3>
+        <table>
+          <tr><th>Element</th><th>Syntax</th><th>Works in</th></tr>
+          <tr><td>Footnotes</td><td><code>sentence.[^1]</code> + <code>[^1]: note text</code></td><td>GitHub, most editors</td></tr>
+          <tr><td>Alerts / callouts</td><td><code>&gt; [!NOTE]</code>, TIP, IMPORTANT, WARNING, CAUTION</td><td>GitHub, Obsidian, MkDocs</td></tr>
+          <tr><td>Highlight</td><td><code>==text==</code></td><td>Obsidian &amp; some editors</td></tr>
+          <tr><td>Sub / superscript</td><td><code>H~2~O</code>, <code>x^2^</code> (or HTML sub/sup)</td><td>Pandoc, MultiMarkdown</td></tr>
+          <tr><td>Emoji</td><td>paste directly 🎉 or shortcodes like <code>:tada:</code></td><td>GitHub, chat apps</td></tr>
+          <tr><td>Comments (hidden)</td><td><code>&lt;!-- note --&gt;</code> or <code>[//]: # (note)</code></td><td>where HTML is allowed / everywhere</td></tr>
+          <tr><td>Sized images</td><td><code>&lt;img src="pic.png" width="500"&gt;</code></td><td>where HTML is allowed</td></tr>
+          <tr><td>Foldable sections</td><td><code>&lt;details&gt;&lt;summary&gt;Click&lt;/summary&gt;…&lt;/details&gt;</code></td><td>GitHub, most web renderers</td></tr>
+          <tr><td>Keyboard keys</td><td><kbd>Ctrl</kbd>+<kbd>C</kbd> via <code>&lt;kbd&gt;</code> tags</td><td>where HTML is allowed</td></tr>
+        </table>
+
+        <h3>🔍 Find &amp; Replace tips</h3>
+        <div class="guide-example">- Case sensitive / Whole word / Regex checkboxes refine matching
+- Replace All fixes every match at once — the outline and preview update live
+- Esc closes the dialog without changing anything</div>
+
+        <h3>⚠ Common mistakes that break rendering</h3>
+        <table>
+          <tr><th>Mistake</th><th>Fix</th></tr>
+          <tr><td>List stuck to previous paragraph</td><td>Add a blank line before lists, tables and headings.</td></tr>
+          <tr><td>Mixed indentation when nesting</td><td>Use one style consistently (2 or 4 spaces), never mix tabs and spaces.</td></tr>
+          <tr><td>Invisible trailing spaces for line breaks</td><td>Use a backslash at end of line instead — it's visible.</td></tr>
+          <tr><td>Unescaped symbols like *a*b*</td><td>Escape with \\ or wrap in backticks: <code>`*`</code>.</td></tr>
+          <tr><td>Pipe inside table cells</td><td>Escape as <code>\|</code>, or use HTML for complex tables.</td></tr>
+        </table>
+
+        <h3>👻 Ghostwriter AI tricks</h3>
+        <table>
+          <tr><th>Trick</th><th>How</th></tr>
+          <tr><td>Select-then-ask</td><td>Highlight any text in the editor first — Ghostwriter sees exactly that selection as context.</td></tr>
+          <tr><td>Quick actions</td><td>The chips above chat: Refine, Continue, Summarize, Outline, Fix grammar.</td></tr>
+          <tr><td>Insert results</td><td>Every AI reply offers “Insert at Cursor” and “Replace Selection / Append to End”.</td></tr>
+          <tr><td>Right-click menu</td><td>Refine or Continue directly from the editor context menu.</td></tr>
+          <tr><td>Private by design</td><td>Your text never leaves your machine — works with Ollama, LM Studio and the bundled local model.</td></tr>
+        </table>
+
+        <h3>🧰 Pro tips</h3>
+        <table>
+          <tr><th>Tip</th><th>Detail</th></tr>
+          <tr><td>Auto-save</td><td>The file saves automatically a moment after typing stops. Status bar shows “Saved locally”.</td></tr>
+          <tr><td>Outline</td><td>🗂 Outline lists every heading — click to jump instantly in editor and preview.</td></tr>
+          <tr><td>Presentation mode</td><td>F5 hides all chrome for distraction-free reading/writing; Esc brings it back.</td></tr>
+          <tr><td>Export again</td><td><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>E</kbd> repeats the last export — no menus needed.</td></tr>
+          <tr><td>File associations</td><td>.md, .markdown and .txt files open in WraithDown from Explorer after install.</td></tr>
+          <tr><td>Fallback renderer</td><td>If any library fails to load the app still renders headings, lists, quotes, bold/italic and code.</td></tr>
+          <tr><td>Safest dialect</td><td>Write GitHub Flavored Markdown — it is the most widely supported flavor in 2026.</td></tr>
+        </table>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- Presentation mode exit hint -->
+  <button id="presentation-exit" class="btn" style="display:none;">✕ Exit presentation (Esc)</button>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const STORAGE_KEYS = {
+        APP: 'wraithdown_app',
+        CONTENT: 'wraithdown_markdown_v4',
+        THEME: 'wraithdown_theme_v4',
+        VIEW: 'wraithdown_view_v4',
+        MODEL: 'wraithdown_ghostwriter_model_v4',
+        ENDPOINT: 'wraithdown_endpoint_v4',
+        FONT_FAMILY: 'wraithdown_font_family_v4',
+        FONT_SIZE: 'wraithdown_font_size_v4',
+        LINE_HEIGHT: 'wraithdown_line_height_v4',
+        SIDEBAR: 'wraithdown_sidebar_v4',
+        PANE_ORDER: 'wraithdown_pane_order_v4'
+      };
+
+      const DEFAULT_ENDPOINT = ''; // empty means auto-detect local LLM (Ollama or OpenAI)
+
+      const DEFAULT_MARKDOWN = `# Research Program: Mechanisms of Cellular Signal Transduction
+
+Cellular communication relies on complex macromolecular networks that process biochemical signals with extraordinary fidelity. While classical biophysical models explain most receptor-ligand kinetics, emerging research explores non-trivial quantum effects in macromolecular complexes.
+
+## 1. Experimental Hypotheses
+* **Coherence in Light Harvesting**: Energy transfer efficiency in photosystem complexes suggests sustained quantum phase coherence at physiological temperatures.
+* **Radical Pair Mechanisms**: Cryptochrome proteins modulate magnetic field sensitivity through spin-correlated electron transfer.
+* **Enzyme Tunneling**: Hydrogen tunneling significantly accelerates reaction rates beyond classical transition-state barriers.
+
+## 2. Methodology & Statistical Framework
+When evaluating response curves across multiple inhibitor concentrations, precise dose-response parameter fitting ensures accurate $IC_{50}$ determination without arbitrary thresholding.
+
+> Use **Split View** to preview changes in real time, or right-click anywhere to insert media files. Open **Ghostwriter** on the right side to draft and refine your prose!`;
+
+      // DOM References
+      const editorTextarea = document.getElementById('editor-textarea');
+      const previewPane = document.getElementById('preview-pane');
+      const editorPane = document.getElementById('editor-pane');
+      const previewContent = document.getElementById('preview-content');
+
+      const viewSplit = document.getElementById('view-split');
+      const viewEditor = document.getElementById('view-editor');
+      const viewPreview = document.getElementById('view-preview');
+
+      const btnToggleChat = document.getElementById('btn-toggle-chat');
+      const chatSidebar = document.getElementById('chat-sidebar');
+      const chatMessages = document.getElementById('chat-messages');
+      const chatTextarea = document.getElementById('chat-textarea');
+      const btnSendChat = document.getElementById('btn-send-chat');
+      const selectionStatusBadge = document.getElementById('selection-status-badge');
+
+
+      const btnExportDropdown = document.getElementById('btn-export-dropdown');
+      const exportMenu = document.getElementById('export-menu');
+      const optExportMd = document.getElementById('opt-export-md');
+      const optExportDocx = document.getElementById('opt-export-docx');
+      const optExportPdf = document.getElementById('opt-export-pdf');
+      const optExportHtml = document.getElementById('opt-export-html');
+
+      const btnOpenFile = document.getElementById('btn-open-file');
+      const fileInput = document.getElementById('file-input');
+      const btnThemeToggle = document.getElementById('btn-theme-toggle');
+
+      const btnSettingsOpen = document.getElementById('btn-settings-open');
+      const settingsModal = document.getElementById('settings-modal');
+      const btnCloseSettings = document.getElementById('btn-close-settings');
+      const btnSaveSettings = document.getElementById('btn-save-settings');
+      const settingsPaneOrder = document.getElementById('settings-pane-order');
+
+      const settingsModelDropdown = document.getElementById('settings-model-dropdown');
+      const customModelGroup = document.getElementById('custom-model-group');
+      const settingsCustomModel = document.getElementById('settings-custom-model');
+      const settingsEndpoint = document.getElementById('settings-endpoint');
+      const settingsFontFamily = document.getElementById('settings-font-family');
+      const settingsFontSize = document.getElementById('settings-font-size');
+      const settingsLineHeight = document.getElementById('settings-line-height');
+
+      // Update Manager refs
+      const updateStatusEl = document.getElementById('update-status');
+      const btnCheckUpdates = document.getElementById('btn-check-updates');
+
+      const customContextMenu = document.getElementById('custom-context-menu');
+      const ctxInsertImage = document.getElementById('ctx-insert-image');
+      const ctxInsertVideo = document.getElementById('ctx-insert-video');
+      const ctxInsertLink = document.getElementById('ctx-insert-link');
+      const ctxGhostwriteRefine = document.getElementById('ctx-ghostwrite-refine');
+      const ctxGhostwriteContinue = document.getElementById('ctx-ghostwrite-continue');
+
+      const mediaImagePicker = document.getElementById('media-image-picker');
+      const mediaVideoPicker = document.getElementById('media-video-picker');
+
+      const linkModal = document.getElementById('link-modal');
+      const btnCloseLinkModal = document.getElementById('btn-close-link-modal');
+      const btnCancelLink = document.getElementById('btn-cancel-link');
+      const btnConfirmLink = document.getElementById('btn-confirm-link');
+      const linkTextInput = document.getElementById('link-text-input');
+      const linkUrlInput = document.getElementById('link-url-input');
+
+      const statWords = document.getElementById('stat-words');
+      const statChars = document.getElementById('stat-chars');
+      const statSaved = document.getElementById('stat-saved');
+
+      // Library + tags state
+      let currentDocName = 'Untitled';
+
+      // New feature refs
+      const btnLibraryToggle = document.getElementById('btn-library-toggle');
+      const libraryPanel = document.getElementById('library-panel');
+      const libraryList = document.getElementById('library-list');
+      const libraryFilter = document.getElementById('library-filter');
+      const btnNewDoc = document.getElementById('btn-new-doc');
+      const docTagChips = document.getElementById('doc-tag-chips');
+      const btnAddTag = document.getElementById('btn-add-tag');
+      const btnOutlineToggle = document.getElementById('btn-outline-toggle');
+      const outlineMenu = document.getElementById('outline-menu');
+      const btnFindOpen = document.getElementById('btn-find');
+      const findModal = document.getElementById('find-modal');
+      const btnCloseFind = document.getElementById('btn-close-find');
+      const findInput = document.getElementById('find-input');
+      const replaceInput = document.getElementById('replace-input');
+      const findCaseSensitive = document.getElementById('find-case-sensitive');
+      const findWholeWord = document.getElementById('find-whole-word');
+      const findRegex = document.getElementById('find-regex');
+      const findStatus = document.getElementById('find-status');
+      const btnFindNext = document.getElementById('btn-find-next');
+      const btnFindPrev = document.getElementById('btn-find-prev');
+      const btnReplaceOne = document.getElementById('btn-replace-one');
+      const btnReplaceAll = document.getElementById('btn-replace-all');
+      const btnGuideOpen = document.getElementById('btn-guide');
+      const guideModal = document.getElementById('guide-modal');
+      const btnCloseGuide = document.getElementById('btn-close-guide');
+      const btnPresentation = document.getElementById('btn-presentation');
+      const presentationExit = document.getElementById('presentation-exit');
+
+      let lastExportFormat = null;
+      let findMatches = [];
+      let findMatchIndex = -1;
+
+      let currentModel = localStorage.getItem(STORAGE_KEYS.MODEL) || '__local__';
+      let isStreaming = false;
+      let activeAbortController = null;
+      let autosaveTimer = null;
+      let contextCursorPos = { start: 0, end: 0 };
+
+      // 1. Initialization
+      async function init() {
+        loadPreferences();
+        loadDocument();
+        bindEvents();
+        await refreshAvailableModels();
+        updateWordCount();
+        renderPreview();
+        detectLLMProvider();
+        pollGhostStatus();
+      }
+
+      // 2. View Controller
+      function setViewMode(mode) {
+        viewSplit.classList.toggle('active', mode === 'split');
+        viewEditor.classList.toggle('active', mode === 'editor');
+        viewPreview.classList.toggle('active', mode === 'preview');
+
+        if (mode === 'split') {
+          editorPane.style.display = 'flex';
+          editorPane.style.width = '50%';
+          previewPane.style.display = 'block';
+          previewPane.style.width = '50%';
+          renderPreview();
+        } else if (mode === 'editor') {
+          editorPane.style.display = 'flex';
+          editorPane.style.width = '100%';
+          previewPane.style.display = 'none';
+        } else if (mode === 'preview') {
+          editorPane.style.display = 'none';
+          previewPane.style.display = 'block';
+          previewPane.style.width = '100%';
+          renderPreview();
+        }
+        try { localStorage.setItem(STORAGE_KEYS.VIEW, mode); } catch (_) {}
+      }
+
+      // 3. Live Markdown Preview (math, diagrams, syntax highlighting)
+      let mermaidCounter = 0;
+      function renderPreview() {
+        const raw = editorTextarea.value;
+        if (window.marked && typeof window.marked.parse === 'function') {
+          previewContent.innerHTML = window.marked.parse(raw, { breaks: true, gfm: true });
+        } else {
+          previewContent.innerHTML = fallbackMarkdown(raw);
+        }
+        enhancePreview();
+      }
+
+      function enhancePreview() {
+        // Syntax highlighting for fenced code blocks
+        if (window.hljs) {
+          previewContent.querySelectorAll('pre code').forEach(block => {
+            try { window.hljs.highlightElement(block); } catch (_) {}
+          });
+        }
+
+        // KaTeX math: $inline$ and $$block$$
+        if (window.renderMathInElement) {
+          try {
+            window.renderMathInElement(previewContent, {
+              delimiters: [
+                { left: '$$', right: '$$', display: true },
+                { left: '$', right: '$', display: false }
+              ],
+              throwOnError: false
+            });
+          } catch (_) {}
+        }
+
+        // Mermaid diagrams from ```mermaid fenced blocks
+        if (window.mermaid) {
+          const nodes = previewContent.querySelectorAll('pre code.language-mermaid, pre code.lang-mermaid');
+          if (nodes.length > 0) {
+            try {
+              window.mermaid.initialize({ startOnLoad: false, theme: document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'default' });
+            } catch (_) {}
+            nodes.forEach(node => {
+              const pre = node.closest('pre');
+              if (!pre) return;
+              const wrap = document.createElement('div');
+              wrap.className = 'mermaid-diagram';
+              wrap.id = `mermaid-${++mermaidCounter}`;
+              wrap.textContent = node.textContent;
+              pre.replaceWith(wrap);
+            });
+            try {
+              window.mermaid.run({ nodes: previewContent.querySelectorAll('.mermaid-diagram') });
+            } catch (_) {}
+          }
+        }
+      }
+
+      // Outline: collect headings and build jump list
+      function refreshOutline() {
+        const lines = editorTextarea.value.split('\n');
+        outlineMenu.innerHTML = '';
+        let count = 0;
+        lines.forEach((line, idx) => {
+          if (/^#{1,6}\s/.test(line)) {
+            const level = line.match(/^#+/)[0].length;
+            const text = line.replace(/^#+\s*/, '');
+            const item = document.createElement('a');
+            item.className = `outline-item outline-l${Math.min(level, 6)}`;
+            item.textContent = text;
+            item.title = `Jump to heading (line ${idx + 1})`;
+            item.addEventListener('click', () => {
+              jumpToLine(idx);
+              outlineMenu.classList.remove('show');
+            });
+            outlineMenu.appendChild(item);
+            count++;
+          }
+        });
+        if (count === 0) {
+          const empty = document.createElement('div');
+          empty.className = 'outline-item';
+          empty.textContent = 'No headings — start a line with # to create one';
+          empty.style.cursor = 'default';
+          outlineMenu.appendChild(empty);
+        }
+      }
+
+      function jumpToLine(lineIdx) {
+        const lines = editorTextarea.value.split('\n');
+        let charPos = 0;
+        for (let i = 0; i < lineIdx && i < lines.length; i++) charPos += lines[i].length + 1;
+        editorTextarea.focus();
+        editorTextarea.setSelectionRange(charPos, charPos + lines[lineIdx].length);
+        const lineHeight = parseInt(getComputedStyle(editorTextarea).lineHeight) || 24;
+        editorTextarea.scrollTop = Math.max(0, lineIdx * lineHeight - editorTextarea.clientHeight / 3);
+        // Sync preview scroll to the corresponding heading
+        const headings = previewContent.querySelectorAll('h1,h2,h3,h4,h5,h6');
+        if (headings[lineIdx >= 0] && headings.length) {
+          let count = 0;
+          for (let i = 0; i <= lineIdx; i++) if (/^#{1,6}\s/.test(lines[i])) count++;
+          const target = headings[count - 1];
+          if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }
+
+      // Find & Replace
+      function buildFindRegex() {
+        let pattern = findInput.value;
+        if (!pattern) return null;
+        const flags = findCaseSensitive.checked ? 'g' : 'gi';
+        if (findRegex.checked) {
+          try { return new RegExp(pattern, flags); } catch (_) { return null; }
+        }
+        let escaped = pattern.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        if (findWholeWord.checked) escaped = `\\b(?:${escaped})\\b`;
+        try { return new RegExp(escaped, flags); } catch (_) { return null; }
+      }
+
+      function runFind() {
+        findMatches = [];
+        findMatchIndex = -1;
+        const re = buildFindRegex();
+        if (!re) { updateFindStatus(); return; }
+        const text = editorTextarea.value;
+        let m;
+        while ((m = re.exec(text)) !== null) {
+          findMatches.push({ start: m.index, end: m.index + m[0].length });
+          if (m[0].length === 0) re.lastIndex++;
+        }
+        updateFindStatus();
+      }
+
+      function updateFindStatus() {
+        findStatus.textContent = `${findMatches.length} match${findMatches.length === 1 ? '' : 'es'}`;
+        findStatus.style.color = findMatches.length > 0 ? 'var(--accent)' : 'var(--text-dim)';
+      }
+
+      function gotoMatch(idx, revealReplace) {
+        if (findMatches.length === 0) return;
+        findMatchIndex = ((idx % findMatches.length) + findMatches.length) % findMatches.length;
+        const m = findMatches[findMatchIndex];
+        editorTextarea.focus();
+        editorTextarea.setSelectionRange(m.start, m.end);
+        const lines = editorTextarea.value.slice(0, m.start).split('\n');
+        const lineHeight = parseInt(getComputedStyle(editorTextarea).lineHeight) || 24;
+        editorTextarea.scrollTop = Math.max(0, (lines.length - 1) * lineHeight - editorTextarea.clientHeight / 3);
+      }
+
+      function replaceCurrent() {
+        if (findMatchIndex < 0 || findMatches.length === 0) return false;
+        const replacement = findRegex.checked ? replaceInput.value : replaceInput.value.replace(/\$/g, '$$$$');
+        const m = findMatches[findMatchIndex];
+        const text = editorTextarea.value;
+        editorTextarea.value = text.slice(0, m.start) + replacement + text.slice(m.end);
+        onEditorInput();
+        runFind();
+        if (findMatches.length > 0) gotoMatch(Math.min(findMatchIndex, findMatches.length - 1));
+        return true;
+      }
+
+      function replaceAll() {
+        const re = buildFindRegex();
+        if (!re || findMatches.length === 0) return;
+        const replacement = findRegex.checked ? replaceInput.value : replaceInput.value.replace(/\$/g, '$$$$');
+        editorTextarea.value = editorTextarea.value.replace(re, replacement);
+        onEditorInput();
+        runFind();
+      }
+
+      // Presentation mode
+      function setPresentation(on) {
+        document.body.classList.toggle('presentation', on);
+        presentationExit.style.display = on ? 'block' : 'none';
+        btnPresentation.classList.toggle('active', on);
+        if (on) renderPreview();
+      }
+
+      // Document library & tags
+      function getDocTags(name) {
+        try {
+          const all = JSON.parse(localStorage.getItem('wraithdown_tags_v4') || '{}');
+          return Array.isArray(all[name]) ? all[name] : [];
+        } catch (_) { return []; }
+      }
+
+      function setDocTags(name, tags) {
+        try {
+          const all = JSON.parse(localStorage.getItem('wraithdown_tags_v4') || '{}');
+          if (tags.length === 0) delete all[name]; else all[name] = tags;
+          localStorage.setItem('wraithdown_tags_v4', JSON.stringify(all));
+        } catch (_) {}
+      }
+
+      function renderTagBar() {
+        docTagChips.innerHTML = '';
+        getDocTags(currentDocName).forEach(tag => {
+          const chip = document.createElement('span');
+          chip.className = 'mini-tag';
+          chip.textContent = '#' + tag;
+          chip.title = 'Click to remove this tag from the current document';
+          chip.addEventListener('click', () => {
+            setDocTags(currentDocName, getDocTags(currentDocName).filter(t => t !== tag));
+            renderTagBar();
+            refreshLibraryList(libraryFilter.value);
+          });
+          docTagChips.appendChild(chip);
+        });
+      }
+
+      function addCurrentTag() {
+        const input = document.getElementById('tag-input');
+        let tag = (input ? input.value : '').trim().replace(/^#/, '');
+        if (!tag) return;
+        const tags = getDocTags(currentDocName);
+        if (!tags.includes(tag)) tags.push(tag);
+        setDocTags(currentDocName, tags);
+        input.value = '';
+        renderTagBar();
+        refreshLibraryList(libraryFilter.value);
+      }
+
+      async function loadDocumentFromPath(path) {
+        try {
+          const res = await fetch('/api/native/readfile', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ path }) });
+          if (!res.ok) throw new Error(await res.text());
+          const data = await res.json();
+          editorTextarea.value = typeof data.content === 'string' ? data.content : '';
+          currentDocName = path.replace(/\\/g, '/').split('/').pop().replace(/\.(md|markdown|txt)$/i, '');
+          onEditorInput();
+          refreshLibraryList(libraryFilter.value);
+        } catch (err) {
+          alert('Could not open file: ' + err.message);
+        }
+      }
+
+      async function importCurrentDoc() {
+        if (!currentDocName || currentDocName === 'Untitled') return;
+        try {
+          await fetch('/api/native/importfile', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: currentDocName.endsWith('.md') ? currentDocName : currentDocName + '.md', content: editorTextarea.value }) });
+        } catch (_) {}
+      }
+
+      async function refreshLibraryList(filterText) {
+        let files = [];
+        try {
+          const res = await fetch('/api/native/library');
+          if (res.ok) files = (await res.json()).files || [];
+        } catch (_) {}
+
+        const filter = (filterText || '').trim().toLowerCase();
+        libraryList.innerHTML = '';
+        const filtered = files.filter(f => {
+          if (!filter) return true;
+          if ((f.name || '').toLowerCase().includes(filter)) return true;
+          return getDocTags(f.name).some(t => t.toLowerCase().includes(filter));
+        });
+
+        filtered.forEach(f => {
+          const btn = document.createElement('button');
+          btn.className = 'lib-item';
+          const tags = getDocTags(f.name);
+          const date = (f.modified || '').slice(0, 10);
+          btn.innerHTML = `<span class="lib-name" title="${escapeHtml(f.path)}">${escapeHtml(f.name)}</span><span class="lib-meta"><span>${date}</span></span>`;
+          tags.forEach(tag => {
+            const t = document.createElement('button');
+            t.className = 'mini-tag';
+            t.textContent = '#' + tag;
+            btn.querySelector('.lib-meta').appendChild(t);
+          });
+          btn.addEventListener('click', () => loadDocumentFromPath(f.path));
+          libraryList.appendChild(btn);
+        });
+
+        if (filtered.length === 0) {
+          const empty = document.createElement('div');
+          empty.className = 'lib-empty';
+          empty.textContent = files.length ? 'No matches.' : 'Your library is empty — open or save .md files here.';
+          libraryList.appendChild(empty);
+        }
+      }
+
+      function setLibraryOpen(open) {
+        libraryPanel.classList.toggle('collapsed', !open);
+        btnLibraryToggle.classList.toggle('active', open);
+        if (open) refreshLibraryList(libraryFilter.value);
+      }
+
+      function fallbackMarkdown(md) {
+        return md
+          .replace(/^### (.*$)/gim, '<h3>$1</h3>')
+          .replace(/^## (.*$)/gim, '<h2>$1</h2>')
+          .replace(/^# (.*$)/gim, '<h1>$1</h1>')
+          .replace(/^\> (.*$)/gim, '<blockquote>$1</blockquote>')
+          .replace(/\*\*(.*)\*\*/gim, '<strong>$1</strong>')
+          .replace(/\*(.*)\*/gim, '<em>$1</em>')
+          .replace(/`([^`]+)`/gim, '<code>$1</code>')
+          .replace(/\n$/gim, '<br />');
+      }
+
+      // 4. Ghostwriter Model Detection & Auto-Detection of local LLMs (Ollama, etc.)
+      async function refreshAvailableModels() {
+        let models = [];
+
+        // Try Ollama first if we can detect it or if no custom endpoint is set
+        const ollamaEndpoint = 'http://localhost:11434/api/tags';
+        try {
+          const res = await fetch(ollamaEndpoint);
+          if (res.ok) {
+            const data = await res.json();
+            if (Array.isArray(data.models)) {
+              models = data.models.map(m => m.name);
+            }
+          }
+        } catch (_) {}
+
+        // Fallback to native bridge detection or custom endpoint if needed
+        if (models.length === 0 || !models.includes(currentModel)) {
+          try {
+            const res = await fetch('/api/native/models');
+            if (res.ok) {
+              const data = await res.json();
+              if (Array.isArray(data.models)) models = data.models;
+            }
+          } catch (_) {}
+        }
+
+        const unique = Array.from(new Set(models));
+        if (!unique.includes('__local__')) {
+          unique.unshift('__local__');
+        }
+
+        settingsModelDropdown.innerHTML = '';
+
+        const bundledOpt = document.createElement('option');
+        bundledOpt.value = '__local__';
+        bundledOpt.textContent = 'Ghostwriter (Bundled, Offline)';
+        settingsModelDropdown.appendChild(bundledOpt);
+
+        const offOpt = document.createElement('option');
+        offOpt.value = 'off';
+        offOpt.textContent = 'Off (no AI)';
+        settingsModelDropdown.appendChild(offOpt);
+
+        const customOpt = document.createElement('option');
+        customOpt.value = 'custom';
+        customOpt.textContent = 'Enter custom model name...';
+        settingsModelDropdown.appendChild(customOpt);
+
+        if (currentModel === '__none__') {
+          settingsModelDropdown.value = 'off';
+        } else {
+          settingsModelDropdown.value = unique.includes(currentModel) ? currentModel : '__local__';
+        }
+        updateModelUI(currentModel);
+      }
+
+      function detectLLMProvider() {
+        // Simple check to see if Ollama is running on localhost:11434
+        fetch('/api/native/ollama-models')
+          .then(res => res.ok ? res.json() : Promise.reject())
+          .then(data => {
+            const models = Array.isArray(data.models) ? data.models.length : 0;
+            if (models > 0) {
+              document.getElementById('llm-provider-status').textContent = `Local LLM (${models} model${models === 1 ? '' : 's'})`;
+            } else {
+              document.getElementById('llm-provider-status').textContent = 'No Local LLM Found';
+            }
+          })
+          .catch(() => {
+            document.getElementById('llm-provider-status').textContent = 'No Local LLM Found';
+          });
+      }
+
+      // Poll the bundled Ghostwriter server status so the indicator goes green once ready.
+      function pollGhostStatus() {
+        fetch('/api/native/status')
+          .then(res => res.ok ? res.json() : Promise.reject())
+          .then(() => {})
+          .catch(() => {})
+          .finally(() => setTimeout(pollGhostStatus, 4000));
+      }
+
+      function modelDisplayName(name) {
+        return name === '__local__' ? 'Ghostwriter (Bundled, Offline)' : name;
+      }
+
+      function updateModelUI(modelName) {
+        if (modelName === 'off') {
+          currentModel = '__none__';
+          modelName = '__none__';
+        } else {
+          currentModel = modelName;
+        }
+        try { localStorage.setItem(STORAGE_KEYS.MODEL, modelName); } catch (_) {}
+
+        const sidebar = document.getElementById('chat-sidebar');
+        if (sidebar) {
+          sidebar.style.display = (modelName === '__none__') ? 'none' : '';
+        }
+      }
+
+      // 5. Ghostwriter Chat Logic
+      function getSelectedText() {
+        const start = editorTextarea.selectionStart;
+        const end = editorTextarea.selectionEnd;
+        if (start !== end) {
+          return editorTextarea.value.substring(start, end);
+        }
+        return '';
+      }
+
+      function updateSelectionBadge() {
+        const sel = getSelectedText();
+        if (sel.trim().length > 0) {
+          selectionStatusBadge.textContent = `✦ Context: Selection (${sel.trim().split(/\s+/).length} words)`;
+          selectionStatusBadge.style.color = 'var(--accent)';
+        } else {
+          selectionStatusBadge.textContent = '📄 Context: Whole Document';
+          selectionStatusBadge.style.color = 'var(--text-dim)';
+        }
+      }
+
+      async function sendChatMessage(userText) {
+        if (!userText || !userText.trim() || isStreaming) return;
+        const text = userText.trim();
+        chatTextarea.value = '';
+
+        appendMessage('user', text);
+
+        const documentText = editorTextarea.value;
+        const selectionText = getSelectedText();
+
+        let systemPrompt = `You are Ghostwriter, an expert AI writing assistant running on ${currentModel}. 
+You help the author write, refine, organize, continue, and format documents in markdown.
+Provide clean markdown output that can be directly accepted and injected into the document.`;
+
+        let contextPrompt = '';
+        if (selectionText) {
+          contextPrompt = `\n\n[Active Selection to focus on]:\n${selectionText}\n\n[Surrounding Document Content]:\n${documentText}`;
+        } else {
+          contextPrompt = `\n\n[Full Document Content]:\n${documentText}`;
+        }
+
+        const fullPrompt = `${systemPrompt}${contextPrompt}\n\nUser request: ${text}\n\nGhostwriter:`;
+
+        const assistantMsgEl = appendMessage('assistant', '');
+        const bodyEl = assistantMsgEl.querySelector('.msg-body');
+        const actionsEl = assistantMsgEl.querySelector('.msg-actions');
+
+        isStreaming = true;
+        setGhostWorking(true);
+        btnSendChat.textContent = 'Stop';
+        activeAbortController = new AbortController();
+
+        let responseAccumulator = '';
+
+        try {
+          const customEndpoint = settingsEndpoint.value.trim();
+          let endpoint = DEFAULT_ENDPOINT; // fallback to auto-detected local LLM if empty
+          
+          if (customEndpoint) {
+            endpoint = customEndpoint;
+          } else if (!endpoint && currentModel !== '__local__' && currentModel.includes(':')) {
+            // If no endpoint is set but we have a model name that looks like an ollama tag, use Ollama default
+            endpoint = 'http://localhost:11434/api/generate';
+          }
+
+          const fetchTarget = window.location.hostname === '127.0.0.1' ? '/api/native/ollama-generate' : endpoint;
+          const payload = window.location.hostname === '127.0.0.1'
+            ? { endpoint, model: currentModel, prompt: fullPrompt, stream: true }
+            : { model: currentModel, prompt: fullPrompt, stream: true };
+
+          const res = await fetch(fetchTarget, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+            signal: activeAbortController.signal
+          });
+
+          if (!res.ok) {
+            throw new Error(`HTTP ${res.status}: ${res.statusText}`);
+          }
+
+          const reader = res.body.getReader();
+          const decoder = new TextDecoder('utf-8');
+          let buffer = '';
+
+          while (true) {
+            const { value, done } = await reader.read();
+            if (done) break;
+
+            buffer += decoder.decode(value, { stream: true });
+            const lines = buffer.split('\n');
+            buffer = lines.pop() || '';
+
+            for (const line of lines) {
+              const clean = line.trim();
+              if (!clean) continue;
+              try {
+                const parsed = JSON.parse(clean);
+                const chunk = parsed.response ?? parsed.message?.content ?? '';
+                if (chunk) {
+                  responseAccumulator += chunk;
+                  bodyEl.textContent = responseAccumulator;
+                  chatMessages.scrollTop = chatMessages.scrollHeight;
+                }
+              } catch (_) {
+                // Non-JSON line: treat as raw text payload
+                responseAccumulator += clean;
+                bodyEl.textContent = responseAccumulator;
+              }
+            }
+
+            // Flush any remaining buffered partial chunk that lacked a trailing newline
+            if (buffer.trim().length > 0) {
+              try {
+                const parsed = JSON.parse(buffer);
+                const chunk = parsed.response ?? parsed.message?.content ?? '';
+                if (chunk) responseAccumulator += chunk;
+              } catch (_) {
+                responseAccumulator += buffer.trim();
+              }
+            }
+          }
+
+          bodyEl.textContent = responseAccumulator || '...';
+
+          if (responseAccumulator.trim()) {
+            addMessageActions(actionsEl, responseAccumulator);
+          }
+        } catch (err) {
+          if (err.name === 'AbortError') {
+            bodyEl.textContent += '\n[Ghostwriter paused]';
+          } else {
+            const providerName = document.getElementById('llm-provider-status').textContent;
+            bodyEl.innerHTML = `<span style="color:var(--accent-rose);">Could not connect to model <b>${escapeHtml(currentModel)}</b> at ${providerName}: ${escapeHtml(err.message)}.<br><br>Make sure Ollama is running or configure the endpoint/model tag in ⚙ Settings.</span>`;
+          }
+        } finally {
+          isStreaming = false;
+          setGhostWorking(false);
+          activeAbortController = null;
+          btnSendChat.textContent = 'Send';
+        }
+      }
+
+      function setGhostWorking(working) {
+        const pill = document.getElementById('chat-model-indicator');
+        const sidebar = document.getElementById('chat-sidebar');
+        if (pill) pill.classList.toggle('working', !!working);
+        if (sidebar) sidebar.classList.toggle('working', !!working);
+      }
+
+      function appendMessage(sender, text) {
+        const wrap = document.createElement('div');
+        wrap.className = `chat-msg ${sender}`;
+
+        const author = document.createElement('span');
+        author.className = 'msg-author';
+        author.textContent = sender === 'user' ? 'You' : (currentModel === '__local__' ? 'Ghostwriter' : `Ghostwriter (${modelDisplayName(currentModel)})`);
+
+        const body = document.createElement('div');
+        body.className = 'msg-body';
+        body.textContent = text;
+
+        wrap.appendChild(author);
+        wrap.appendChild(body);
+
+        if (sender === 'assistant') {
+          const actions = document.createElement('div');
+          actions.className = 'msg-actions';
+          wrap.appendChild(actions);
+        }
+
+        chatMessages.appendChild(wrap);
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+        return wrap;
+      }
+
+      function addMessageActions(actionsEl, textToInsert) {
+        actionsEl.innerHTML = '';
+
+        const btnInsert = document.createElement('button');
+        btnInsert.className = 'btn';
+        btnInsert.style.fontSize = '0.68rem';
+        btnInsert.textContent = 'Insert at Cursor';
+        btnInsert.onclick = () => insertAtCursor(textToInsert);
+
+        const btnReplace = document.createElement('button');
+        btnReplace.className = 'btn';
+        btnReplace.style.fontSize = '0.68rem';
+        btnReplace.textContent = getSelectedText() ? 'Replace Selection' : 'Append to End';
+        btnReplace.onclick = () => {
+          const sel = getSelectedText();
+          if (sel) {
+            replaceSelection(textToInsert);
+          } else {
+            editorTextarea.value += '\n\n' + textToInsert;
+            onEditorInput();
+          }
+        };
+
+        actionsEl.appendChild(btnInsert);
+        actionsEl.appendChild(btnReplace);
+      }
+
+      function insertAtCursor(text) {
+        const start = editorTextarea.selectionStart;
+        const end = editorTextarea.selectionEnd;
+        const val = editorTextarea.value;
+        editorTextarea.value = val.substring(0, start) + text + val.substring(end);
+        editorTextarea.selectionStart = editorTextarea.selectionEnd = start + text.length;
+        editorTextarea.focus();
+        onEditorInput();
+      }
+
+      function replaceSelection(text) {
+        const start = editorTextarea.selectionStart;
+        const end = editorTextarea.selectionEnd;
+        const val = editorTextarea.value;
+        editorTextarea.value = val.substring(0, start) + text + val.substring(end);
+        editorTextarea.selectionStart = editorTextarea.selectionEnd = start + text.length;
+        editorTextarea.focus();
+        onEditorInput();
+      }
+
+      // 6. Media Insertion & Right-Click Context Menu
+      function showContextMenu(e) {
+        e.preventDefault();
+        contextCursorPos = {
+          start: editorTextarea.selectionStart,
+          end: editorTextarea.selectionEnd
+        };
+        customContextMenu.style.left = `${Math.min(e.clientX, window.innerWidth - 210)}px`;
+        customContextMenu.style.top = `${Math.min(e.clientY, window.innerHeight - 200)}px`;
+        customContextMenu.style.display = 'block';
+      }
+
+      function hideContextMenu() {
+        customContextMenu.style.display = 'none';
+      }
+
+      function insertMediaMarkdown(syntax) {
+        editorTextarea.selectionStart = contextCursorPos.start;
+        editorTextarea.selectionEnd = contextCursorPos.end;
+        insertAtCursor(syntax);
+      }
+
+      // 7. Word & PDF Export Handlers
+      async function exportDocument(format) {
+        lastExportFormat = format; // enables Ctrl+Alt+E "Export again"
+        const markdown = editorTextarea.value;
+        const title = (markdown.split('\n')[0] || 'document')
+          .replace(/^#+\s*/, '')
+          .trim()
+          .toLowerCase()
+          .replace(/[^a-z0-9-_]+/g, '-')
+          .replace(/^-|-$/g, '')
+          .slice(0, 40) || 'document';
+
+        if (format === 'md') {
+          downloadBlob(markdown, `${title}.md`, 'text/markdown;charset=utf-8');
+        } else if (format === 'html') {
+          const htmlContent = `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>${escapeHtml(title)}</title><style>body{font-family:sans-serif;max-width:800px;margin:40px auto;line-height:1.7;padding:0 20px;}code{background:#eee;padding:2px 5px;border-radius:3px;}</style></head><body>${previewContent.innerHTML}</body></html>`;
+          downloadBlob(htmlContent, `${title}.html`, 'text/html;charset=utf-8');
+        } else if (format === 'docx' || format === 'pdf') {
+          // Send to native bridge for conversion via python-docx / reportlab
+          try {
+            statSaved.textContent = `Exporting ${format.toUpperCase()}...`;
+            const res = await fetch(`/api/native/export-${format}`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ markdown, title })
+            });
+
+            if (res.ok) {
+              const blob = await res.blob();
+              downloadBlob(blob, `${title}.${format}`, format === 'docx' ? 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' : 'application/pdf');
+              statSaved.textContent = `Exported ${format.toUpperCase()}`;
+            } else {
+              throw new Error(await res.text());
+            }
+          } catch (err) {
+            // Fallback for standalone browser without backend: Print to PDF or HTML export
+            if (format === 'pdf') {
+              window.print();
+            } else {
+              alert(`Word document export is built directly into WraithDown.exe desktop app: ${err.message}`);
+            }
+          }
+        }
+      }
+
+      function downloadBlob(data, filename, type) {
+        const blob = data instanceof Blob ? data : new Blob([data], { type });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }
+
+      // 8. Editor Input & Auto-Save
+      let outlineTimer = null;
+      function onEditorInput() {
+        renderPreview();
+        updateWordCount();
+        scheduleAutoSave();
+        clearTimeout(outlineTimer);
+        outlineTimer = setTimeout(refreshOutline, 400);
+      }
+
+      function updateWordCount() {
+        const text = editorTextarea.value.trim();
+        const words = text ? text.split(/\s+/).length : 0;
+        const chars = editorTextarea.value.length;
+        statWords.textContent = `${words} ${words === 1 ? 'word' : 'words'}`;
+        statChars.textContent = `${chars} chars`;
+      }
+
+      function scheduleAutoSave() {
+        statSaved.textContent = 'Saving...';
+        clearTimeout(autosaveTimer);
+        autosaveTimer = setTimeout(() => {
+          try {
+            localStorage.setItem(STORAGE_KEYS.CONTENT, editorTextarea.value);
+            if (window.location.hostname === '127.0.0.1') {
+              fetch('/api/native/autosave', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ markdown: editorTextarea.value })
+              }).catch(() => {});
+            }
+            statSaved.textContent = 'Saved locally';
+          } catch (_) {}
+        }, 300);
+      }
+
+      function loadDocument() {
+        try {
+          const saved = localStorage.getItem(STORAGE_KEYS.CONTENT);
+          editorTextarea.value = saved !== null ? saved : DEFAULT_MARKDOWN;
+        } catch (_) {
+          editorTextarea.value = DEFAULT_MARKDOWN;
+        }
+      }
+
+      function loadPreferences() {
+        try {
+          const theme = localStorage.getItem(STORAGE_KEYS.THEME) || 'dark';
+          applyTheme(theme);
+
+          const view = localStorage.getItem(STORAGE_KEYS.VIEW) || 'split';
+          setViewMode(view);
+
+          const fontFam = localStorage.getItem(STORAGE_KEYS.FONT_FAMILY);
+          if (fontFam) {
+            editorTextarea.style.fontFamily = fontFam;
+            settingsFontFamily.value = fontFam;
+          }
+
+          const fontSz = localStorage.getItem(STORAGE_KEYS.FONT_SIZE);
+          if (fontSz) {
+            editorTextarea.style.fontSize = fontSz;
+            settingsFontSize.value = fontSz;
+          }
+
+          const lineH = localStorage.getItem(STORAGE_KEYS.LINE_HEIGHT);
+          if (lineH) {
+            editorTextarea.style.lineHeight = lineH;
+            settingsLineHeight.value = lineH;
+          }
+
+          applyPaneOrder(settingsPaneOrder.value);
+
+          const endpoint = localStorage.getItem(STORAGE_KEYS.ENDPOINT);
+          if (endpoint) settingsEndpoint.value = endpoint;
+
+          const sidebar = localStorage.getItem(STORAGE_KEYS.SIDEBAR);
+          if (sidebar === 'hidden') {
+            chatSidebar.classList.add('collapsed');
+            btnToggleChat.classList.remove('active');
+          }
+        } catch (_) {}
+      }
+
+      function applyTheme(t) {
+        document.documentElement.setAttribute('data-theme', t);
+        btnThemeToggle.textContent = t === 'dark' ? '☀' : '☾';
+        try { localStorage.setItem(STORAGE_KEYS.THEME, t); } catch (_) {}
+      }
+
+      function escapeHtml(str) {
+        return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      }
+
+      // 9. Event Listeners
+      function bindEvents() {
+        editorTextarea.addEventListener('input', onEditorInput);
+        editorTextarea.addEventListener('select', updateSelectionBadge);
+        editorTextarea.addEventListener('mouseup', updateSelectionBadge);
+        editorTextarea.addEventListener('keyup', updateSelectionBadge);
+
+        // Right-Click Context Menu
+        editorTextarea.addEventListener('contextmenu', showContextMenu);
+        document.addEventListener('click', (e) => {
+          if (!customContextMenu.contains(e.target)) hideContextMenu();
+          if (!exportMenu.contains(e.target) && e.target !== btnExportDropdown) {
+            exportMenu.classList.remove('show');
+          }
+        });
+
+        // Context Menu Action Triggers
+        ctxInsertImage.addEventListener('click', () => {
+          hideContextMenu();
+          mediaImagePicker.click();
+        });
+        ctxInsertVideo.addEventListener('click', () => {
+          hideContextMenu();
+          mediaVideoPicker.click();
+        });
+        ctxInsertLink.addEventListener('click', () => {
+          hideContextMenu();
+          const sel = getSelectedText();
+          linkTextInput.value = sel;
+          linkUrlInput.value = '';
+          linkModal.classList.add('show');
+          linkUrlInput.focus();
+        });
+
+        ctxGhostwriteRefine.addEventListener('click', () => {
+          hideContextMenu();
+          if (chatSidebar.classList.contains('collapsed')) btnToggleChat.click();
+          const sel = getSelectedText();
+          sendChatMessage(sel ? `Please refine the highlighted prose for elegance and clarity.` : `Please refine this section.`);
+        });
+
+        ctxGhostwriteContinue.addEventListener('click', () => {
+          hideContextMenu();
+          if (chatSidebar.classList.contains('collapsed')) btnToggleChat.click();
+          sendChatMessage(`Please seamlessly continue writing from this point.`);
+        });
+
+        // File pickers for Images & Videos
+        mediaImagePicker.addEventListener('change', (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = (evt) => {
+            const altName = file.name.replace(/\.[^/.]+$/, "");
+            insertMediaMarkdown(`\n\n![${altName}](${evt.target.result})\n\n`);
+          };
+          reader.readAsDataURL(file);
+          mediaImagePicker.value = '';
+        });
+
+        mediaVideoPicker.addEventListener('change', (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = (evt) => {
+            insertMediaMarkdown(`\n\n<video controls src="${evt.target.result}" style="max-width:100%;"></video>\n\n`);
+          };
+          reader.readAsDataURL(file);
+          mediaVideoPicker.value = '';
+        });
+
+        // Link Modal actions
+        btnCloseLinkModal.addEventListener('click', () => linkModal.classList.remove('show'));
+        btnCancelLink.addEventListener('click', () => linkModal.classList.remove('show'));
+        btnConfirmLink.addEventListener('click', () => {
+          const text = linkTextInput.value.trim() || 'Link';
+          const url = linkUrlInput.value.trim() || '#';
+          linkModal.classList.remove('show');
+          insertMediaMarkdown(`[${text}](${url})`);
+        });
+
+        // View mode switchers
+        viewSplit.addEventListener('click', () => setViewMode('split'));
+        viewEditor.addEventListener('click', () => setViewMode('editor'));
+        viewPreview.addEventListener('click', () => setViewMode('preview'));
+
+        // Ghostwriter sidebar toggle
+        btnToggleChat.addEventListener('click', () => {
+          chatSidebar.classList.toggle('collapsed');
+          const isVisible = !chatSidebar.classList.contains('collapsed');
+          btnToggleChat.classList.toggle('active', isVisible);
+          try { localStorage.setItem(STORAGE_KEYS.SIDEBAR, isVisible ? 'visible' : 'hidden'); } catch (_) {}
+        });
+
+
+
+        // Export Dropdown
+        btnExportDropdown.addEventListener('click', (e) => {
+          e.stopPropagation();
+          exportMenu.classList.toggle('show');
+        });
+        optExportMd.addEventListener('click', () => { exportMenu.classList.remove('show'); exportDocument('md'); });
+        optExportDocx.addEventListener('click', () => { exportMenu.classList.remove('show'); exportDocument('docx'); });
+        optExportPdf.addEventListener('click', () => { exportMenu.classList.remove('show'); exportDocument('pdf'); });
+        optExportHtml.addEventListener('click', () => { exportMenu.classList.remove('show'); exportDocument('html'); });
+
+        // Settings Modal
+        btnSettingsOpen.addEventListener('click', () => {
+          settingsModal.classList.add('show');
+        });
+        btnCloseSettings.addEventListener('click', () => settingsModal.classList.remove('show'));
+        settingsModelDropdown.addEventListener('change', () => {
+          customModelGroup.style.display = settingsModelDropdown.value === 'custom' ? 'flex' : 'none';
+        });
+        // Update Manager: load and auto-check on first open
+        let updateCheckLoaded = false;
+        btnSaveSettings.addEventListener('click', async () => {
+          if (!updateCheckLoaded) {
+            try { await import('./web/update-check.js'); } catch (e) {}
+            updateCheckLoaded = true;
+            
+            // Auto-check in background without blocking UI
+            setTimeout(async () => {
+              const savedVersion = localStorage.getItem('wraithdown_version_v4') || '1.0.0';
+              try {
+                await window.checkForWraithdownUpdates();
+                updateStatusEl.textContent += ' — Up to date!';
+              } catch (e) {}
+            }, 200);
+          }
+        });
+
+          // Original save handler continues below...
+                  updateStatusEl.textContent = 'Unable to check version from server.';
+                }
+              } catch (e) {
+                updateStatusEl.textContent = 'Update checker failed to load.';
+              }
+            }, 200);
+          }
+        });
+
+        // Original save handler continues below...
+        btnSaveSettings.addEventListener('click', async () => {
+          const chosen = settingsModelDropdown.value;
+          if (chosen === 'custom') {
+            chosen = settingsCustomModel.value.trim() || '__local__';
+          }
+          updateModelUI(chosen);
+
+          editorTextarea.style.fontFamily = settingsFontFamily.value;
+          editorTextarea.style.fontSize = settingsFontSize.value;
+          editorTextarea.style.lineHeight = settingsLineHeight.value;
+
+          try {
+            localStorage.setItem(STORAGE_KEYS.FONT_FAMILY, settingsFontFamily.value);
+            localStorage.setItem(STORAGE_KEYS.FONT_SIZE, settingsFontSize.value);
+            localStorage.setItem(STORAGE_KEYS.LINE_HEIGHT, settingsLineHeight.value);
+            localStorage.setItem(STORAGE_KEYS.ENDPOINT, settingsEndpoint.value.trim());
+            localStorage.setItem(STORAGE_KEYS.PANE_ORDER, settingsPaneOrder.value);
+          } catch (_) {}
+
+          settingsModal.classList.remove('show');
+        });
+
+        // Chat send on Click or Enter (Shift+Enter for newline)
+        btnSendChat.addEventListener('click', () => {
+          if (isStreaming && activeAbortController) {
+            activeAbortController.abort();
+          } else {
+            sendChatMessage(chatTextarea.value);
+          }
+        });
+
+        chatTextarea.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            sendChatMessage(chatTextarea.value);
+          }
+        });
+
+        // Quick action chips
+        document.querySelectorAll('.chip-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const action = btn.dataset.action;
+            const sel = getSelectedText();
+            let promptText = '';
+            if (action === 'refine') {
+              promptText = sel ? `Please refine the highlighted text for clarity, elegance, and scientific precision.` : `Please refine the tone and style of the current section.`;
+            } else if (action === 'continue') {
+              promptText = `Please seamlessly continue the thought and write the next 1-2 paragraphs.`;
+            } else if (action === 'summarize') {
+              promptText = `Please summarize the key takeaways of the document as clear bullet points.`;
+            } else if (action === 'outline') {
+              promptText = `Please generate an organized markdown outline expanding on this topic.`;
+            } else if (action === 'fix') {
+              promptText = `Please proofread and correct any grammatical errors or awkward phrasing.`;
+            }
+            sendChatMessage(promptText);
+          });
+        });
+
+        // File Open
+        btnOpenFile.addEventListener('click', () => fileInput.click());
+
+        function applyPaneOrder(order) {
+          const panes = { library: document.getElementById('library-panel'), editor: document.getElementById('editor-pane'), preview: document.getElementById('preview-pane') };
+          const parts = order.split('-');
+          if (parts.length !== 3 || !['library', 'editor', 'preview'].every(k => panes[k])) return;
+          // Assign flex order so resizers sit next to their pane pair regardless of ordering
+          for (const [key, el] of Object.entries(panes)) {
+            const idx = parts.indexOf(key);
+            if (idx >= 0) el.style.order = idx * 2 + 1;
+          }
+        }
+
+        settingsPaneOrder.addEventListener('change', () => { applyPaneOrder(settingsPaneOrder.value); });
+        fileInput.addEventListener('change', async (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          try {
+            const text = await file.text();
+            editorTextarea.value = text;
+            onEditorInput();
+          } catch (err) {
+            alert('Failed to read file: ' + err.message);
+          } finally {
+            fileInput.value = '';
+          }
+        });
+
+        // Theme Toggle
+        btnThemeToggle.addEventListener('click', () => {
+          const current = document.documentElement.getAttribute('data-theme') || 'dark';
+          applyTheme(current === 'dark' ? 'light' : 'dark');
+          renderPreview(); // re-theme mermaid diagrams
+        });
+
+        // Library sidebar
+        btnLibraryToggle.addEventListener('click', () => setLibraryOpen(libraryPanel.classList.contains('collapsed')));
+        btnNewDoc.addEventListener('click', async () => {
+          if (editorTextarea.value.trim() && currentDocName !== 'Untitled') await importCurrentDoc();
+          editorTextarea.value = '';
+          currentDocName = 'Untitled';
+          onEditorInput();
+          renderTagBar();
+          refreshLibraryList(libraryFilter.value);
+        });
+        libraryFilter.addEventListener('input', () => refreshLibraryList(libraryFilter.value));
+
+        // Tags
+        btnAddTag.addEventListener('click', addCurrentTag);
+        const tagInputEl = document.getElementById('tag-input');
+        if (tagInputEl) tagInputEl.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') { e.preventDefault(); addCurrentTag(); }
+        });
+
+        // Outline dropdown
+        btnOutlineToggle.addEventListener('click', (e) => {
+          e.stopPropagation();
+          refreshOutline();
+          outlineMenu.classList.toggle('show');
+        });
+
+        // Find & Replace
+        function openFind() {
+          findModal.classList.add('show');
+          const sel = getSelectedText();
+          if (sel && !findInput.value) findInput.value = sel;
+          findInput.focus();
+          findInput.select();
+          runFind();
+        }
+        btnFindOpen.addEventListener('click', openFind);
+        btnCloseFind.addEventListener('click', () => findModal.classList.remove('show'));
+        [findInput, replaceInput].forEach(el => el.addEventListener('input', runFind));
+        [findCaseSensitive, findWholeWord, findRegex].forEach(el => el.addEventListener('change', runFind));
+        btnFindNext.addEventListener('click', () => gotoMatch(findMatchIndex + 1));
+        btnFindPrev.addEventListener('click', () => gotoMatch(findMatchIndex - 1));
+        btnReplaceOne.addEventListener('click', replaceCurrent);
+        btnReplaceAll.addEventListener('click', replaceAll);
+        findInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') gotoMatch(findMatchIndex + 1); });
+
+        // Guide modal
+        btnGuideOpen.addEventListener('click', () => guideModal.classList.add('show'));
+        btnCloseGuide.addEventListener('click', () => guideModal.classList.remove('show'));
+
+        // Presentation mode
+        btnPresentation.addEventListener('click', () => setPresentation(true));
+        presentationExit.addEventListener('click', () => setPresentation(false));
+
+        // Global keyboard shortcuts
+        document.addEventListener('keydown', (e) => {
+          const ctrl = e.ctrlKey || e.metaKey;
+          if (ctrl && !e.shiftKey && e.key.toLowerCase() === 'f') { e.preventDefault(); openFind(); }
+          else if (ctrl && !e.altKey && ['1','2','3'].includes(e.key)) { e.preventDefault(); setViewMode(['split','editor','preview'][+e.key - 1]); }
+          else if (ctrl && e.altKey && e.key.toLowerCase() === 'e') { e.preventDefault(); exportDocument(lastExportFormat || 'md'); }
+          else if (e.key === 'F5') { e.preventDefault(); setPresentation(!document.body.classList.contains('presentation')); }
+          else if (e.key === 'Escape') {
+            findModal.classList.remove('show');
+            guideModal.classList.remove('show');
+            hideContextMenu();
+            outlineMenu.classList.remove('show');
+            if (document.body.classList.contains('presentation')) setPresentation(false);
+          }
+        });
+
+        // Open file passed from Windows (file association / double-click)
+        fetch('/api/native/startup-file')
+          .then(r => r.json())
+          .then(data => { if (data.path) loadDocumentFromPath(data.path); })
+          .catch(() => {});
+
+        refreshOutline();
+        renderTagBar();
+        refreshLibraryList('');
+
+        // Draggable pane splitters (library | editor | preview | chat)
+        const PANES = ['split-lib-editor', 'split-editor-preview', 'split-preview-chat'];
+        function attachSplitter(id, leftEl, rightEl) {
+          const el = document.getElementById(id);
+          if (!el || !leftEl || !rightEl) return;
+          let startX = 0, lw = 0, rw = 0;
+          el.addEventListener('mousedown', (e) => {
+            e.preventDefault();
+            startX = e.clientX;
+            lw = leftEl.getBoundingClientRect().width;
+            rw = rightEl.getBoundingClientRect().width;
+            el.classList.add('dragging');
+            const move = (ev) => {
+              const dx = ev.clientX - startX;
+              leftEl.style.flex = 'none';
+              leftEl.style.width = Math.max(60, lw + dx) + 'px';
+              rightEl.style.flex = 'none';
+              rightEl.style.width = Math.max(60, rw - dx) + 'px';
+            };
+            const up = () => {
+              el.classList.remove('dragging');
+              document.removeEventListener('mousemove', move);
+              document.removeEventListener('mouseup', up);
+              document.body.style.userSelect = '';
+              refreshOutline(); renderTagBar();
+            };
+            document.addEventListener('mousemove', move);
+            document.addEventListener('mouseup', up);
+            document.body.style.userSelect = 'none';
+          });
+        }
+        attachSplitter('split-lib-editor', libraryPanel, editorPane);
+        attachSplitter('split-editor-preview', editorPane, previewPane);
+        attachSplitter('split-preview-chat', previewPane, chatSidebar);
+      }
+
+      init();
+    })();
+  </script>
+</body>
+</html>
